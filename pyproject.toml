@@ -3,7 +3,13 @@ name = "power-market-platform"
 version = "0.1.0"
 description = "A data platform for European power-market prices and forecasts."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
 
 [dependency-groups]
 dev = [
@@ -13,7 +19,14 @@ dev = [
 ]
 
 [tool.uv]
-package = false
+package = true
+
+[tool.setuptools]
+package-dir = {"" = "services"}
+
+[tool.setuptools.packages.find]
+where = ["services"]
+include = ["ingestion*"]
 
 [tool.ruff]
 line-length = 88
