@@ -4,7 +4,7 @@ import logging
 import re
 import time
 from calendar import monthrange
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable, Iterator
@@ -52,11 +52,45 @@ def _month_params(zone: str, month: date) -> dict[str, str]:
 def _row_count(payload: object) -> int:
     if not isinstance(payload, dict):
         raise ValueError("Energy-Charts response must be a JSON object")
-    for key in ("unix_seconds", "price"):
-        values = payload.get(key)
-        if isinstance(values, list):
-            return len(values)
-    raise ValueError("Energy-Charts response has no row array")
+    unix_seconds = payload.get("unix_seconds")
+    prices = payload.get("price")
+    if not isinstance(unix_seconds, list) or not isinstance(prices, list):
+        raise ValueError("Energy-Charts response must contain row arrays")
+    if len(unix_seconds) != len(prices):
+        raise ValueError("Energy-Charts response row arrays have different lengths")
+    if not unix_seconds:
+        raise ValueError("Energy-Charts response has no rows")
+    return len(unix_seconds)
+
+
+def _is_complete_partition(data_path: Path, month: date) -> bool:
+    metadata_path = data_path.with_name("_meta.json")
+    if not data_path.exists() or not metadata_path.exists():
+        return False
+
+    try:
+        metadata = json.loads(metadata_path.read_bytes())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(metadata, dict) or not isinstance(
+        metadata.get("fetched_at"), str
+    ):
+        return False
+
+    try:
+        fetched_at = datetime.fromisoformat(metadata["fetched_at"])
+    except ValueError:
+        return False
+    if fetched_at.tzinfo is None:
+        fetched_at = fetched_at.replace(tzinfo=UTC)
+
+    month_end = date(month.year, month.month, monthrange(month.year, month.month)[1])
+    complete_after = datetime.combine(
+        month_end + timedelta(days=2),
+        datetime.min.time(),
+        tzinfo=UTC,
+    )
+    return fetched_at.astimezone(UTC) > complete_after
 
 
 def _retry_after_seconds(value: str | None) -> float | None:
@@ -191,7 +225,9 @@ def backfill_prices(
                     / "data.json"
                 )
                 try:
-                    if data_path.exists() and month != active_month:
+                    if month != active_month and _is_complete_partition(
+                        data_path, month
+                    ):
                         row_count = _row_count(json.loads(data_path.read_bytes()))
                         _log_result(zone, month, "skipped", row_count)
                         continue
@@ -207,11 +243,11 @@ def backfill_prices(
                         "params": params,
                         "row_count": row_count,
                     }
-                    _atomic_write(data_path, response.content)
                     _atomic_write(
                         data_path.with_name("_meta.json"),
                         json.dumps(metadata, indent=2).encode("utf-8"),
                     )
+                    _atomic_write(data_path, response.content)
                     _log_result(zone, month, "success", row_count)
                 except (httpx.HTTPError, OSError, ValueError) as exc:
                     _log_result(zone, month, "failed", 0, str(exc))
