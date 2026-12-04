@@ -1,0 +1,7 @@
+version: 2
+sources:
+  - name: energy_charts
+    tables:
+      - name: price
+        meta:
+          external_location: "read_json('../data/bronze/energy_charts/price/*/*/*/data.json', hive_partitioning = true)"

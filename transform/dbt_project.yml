@@ -1,0 +1,9 @@
+name: power_market
+version: "1.0.0"
+profile: power_market
+model-paths: ["models"]
+test-paths: ["tests"]
+models:
+  power_market:
+    silver:
+      +materialized: table
