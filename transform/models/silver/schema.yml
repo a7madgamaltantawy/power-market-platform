@@ -1,14 +1,17 @@
 version: 2
 models:
   - name: silver_prices
-    description: Day-ahead prices, one row per zone and delivery start (UTC).
+    description: Day-ahead prices, one row per zone and delivery start (UTC). Empty price = source sent no value (kept on purpose, see gold missing_hours).
     columns:
       - name: zone
         data_tests: [not_null]
       - name: delivery_start_utc
         data_tests: [not_null]
       - name: price_eur_mwh
-        data_tests: [not_null]
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
       - name: resolution_minutes
         data_tests:
           - accepted_values:

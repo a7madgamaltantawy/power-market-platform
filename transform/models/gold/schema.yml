@@ -1,0 +1,12 @@
+version: 2
+models:
+  - name: gold_prices_hourly
+    description: Hourly prices per zone. Comparable across years despite the Oct 2025 switch to 15-min.
+    columns:
+      - name: hour_start_utc
+        data_tests: [not_null]
+  - name: gold_daily_kpis
+    description: Daily price KPIs per zone and Berlin delivery day. is_complete is false when the source sent empty prices.
+    columns:
+      - name: delivery_day
+        data_tests: [not_null]

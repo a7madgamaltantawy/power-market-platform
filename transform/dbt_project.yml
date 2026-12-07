@@ -7,3 +7,5 @@ models:
   power_market:
     silver:
       +materialized: table
+    gold:
+      +materialized: table
