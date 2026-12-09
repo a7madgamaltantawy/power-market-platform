@@ -1,0 +1,8 @@
+.git
+.venv
+data
+transform/target
+transform/logs
+**/__pycache__
+.pytest_cache
+.ruff_cache
