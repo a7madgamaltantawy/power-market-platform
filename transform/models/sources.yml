@@ -1,6 +1,7 @@
 version: 2
 sources:
   - name: energy_charts
+    schema: power_market_bronze
     tables:
       - name: price
         meta:

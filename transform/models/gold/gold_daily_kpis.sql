@@ -1,7 +1,7 @@
 -- One row per (zone, Berlin delivery day). Durations are summed from minutes, not counted from rows.
 select
     zone,
-    (delivery_start_utc at time zone 'Europe/Berlin')::date as delivery_day,
+    cast(delivery_start_utc at time zone 'Europe/Berlin' as date) as delivery_day,
     avg(price_eur_mwh) as avg_price,
     min(price_eur_mwh) as min_price,
     max(price_eur_mwh) as max_price,
